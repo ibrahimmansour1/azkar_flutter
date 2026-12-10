@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:gravity="center" android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/w_mode" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#D4AF37" android:textSize="12sp" android:textStyle="bold" />
+    <Chronometer android:id="@+id/w_chrono" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#FFFFFF" android:textSize="30sp" android:textStyle="bold" />
+    <TextView android:id="@+id/w_task" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="#E9D98F" android:textSize="11sp" />
+</LinearLayout>

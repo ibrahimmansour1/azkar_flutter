@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة إشعار: أبيض على شفاف (هلال ونجمة) — لا تستعمل أيقونة التطبيق لأنها تظهر كمربع أبيض -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2a10,10 0,1 0,10 10a8,8 0,0 1,-10 -10z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M17.5,4.2l0.9,1.9l2.1,0.3l-1.5,1.5l0.4,2.1l-1.9,-1l-1.9,1l0.4,-2.1l-1.5,-1.5l2.1,-0.3z" />
+</vector>

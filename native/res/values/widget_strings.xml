@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wd_dhikr">ذكر اليوم • Daily dhikr</string>
+    <string name="wd_progress">الإنجاز اليومي • Daily progress</string>
+    <string name="wd_tasks">مهام اليوم • Today\'s tasks</string>
+    <string name="wd_wird">ورد القرآن • Quran wird</string>
+    <string name="wd_pomo">بومودورو • Pomodoro</string>
+    <string name="wd_tasbeeh">العدّاد السريع • Quick tasbeeh</string>
+</resources>
