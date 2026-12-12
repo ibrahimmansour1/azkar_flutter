@@ -156,7 +156,19 @@ class AppDeps {
     // الصلاة: الرسم الأول من المخزّن، والتحديث/الجدولة بالخلفية بدون حجب الواجهة
     prayerVm.onResolved = prayerScheduler.reschedule;
     await prayerVm.init();
-    unawaited(prayerScheduler.init().then((_) => prayerScheduler.reschedule()).catchError((Object e) => debugPrint('prayerScheduler: $e')));
+    unawaited(() async {
+      try {
+        await prayerScheduler.init();
+        // أول تشغيل: نطلب إذن الإشعارات مرة واحدة (Android 13+/iOS)، وإلا تُسقَط كل التنبيهات بصمت.
+        if (prefs.raw.getBool('asked_notif_permission') != true) {
+          await prefs.raw.setBool('asked_notif_permission', true);
+          await prayerScheduler.requestNotificationsOnly();
+        }
+        await prayerScheduler.reschedule();
+      } catch (e) {
+        debugPrint('prayerScheduler: $e');
+      }
+    }());
   }
 }
 

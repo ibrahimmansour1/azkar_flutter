@@ -81,16 +81,27 @@ object Reminders {
         val pi = pi(c, r.id)
         val at = if (r.on) nextTime(r) else null
         if (at == null) { am(c).cancel(pi); return }
+        setAt(c, at, pi, alarmClock = r.loud)
+    }
+
+    /**
+     * Android 12+ يمنع الدقيق (وsetAlarmClock أيضًا) بلا إذن «المنبهات والتذكيرات».
+     * بدون الإذن نرجع لتنبيه غير دقيق بدل أن نفقد التنبيه كله بصمت.
+     */
+    fun canExact(c: Context): Boolean = Build.VERSION.SDK_INT < 31 || am(c).canScheduleExactAlarms()
+
+    private fun setAt(c: Context, at: Long, pi: PendingIntent, alarmClock: Boolean) {
         val a = am(c)
-        if (r.loud) {
-            // منبّه حقيقي: دقيق دائمًا ولا يحتاج صلاحية المنبّه الدقيق
-            val show = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            a.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
-        } else if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()) {
-            a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        } else {
-            a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        }
+        try {
+            if (canExact(c)) {
+                if (alarmClock) {
+                    val show = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    a.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
+                } else a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                return
+            }
+        } catch (_: SecurityException) { /* سُحب الإذن للتو: نكمل بالبديل */ }
+        a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
     }
 
     /** يعيد جدولة كل التنبيهات ويلغي المحذوفة. */
@@ -109,9 +120,8 @@ object Reminders {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         if (json == null) { am(c).cancel(pi); return }
-        val a = am(c)
-        if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        val loud = try { JSONObject(json).optBoolean("loud", false) } catch (_: Exception) { false }
+        setAt(c, at, pi, alarmClock = loud)
     }
 
     fun fire(c: Context, json: String, force: Boolean = false) {
@@ -190,19 +200,21 @@ class ReminderService : Service() {
 
     companion object {
         const val CH = "rem_alert"
+        const val CH_FALLBACK = "rem_alert_sound" // لو منع النظام تشغيل خدمة الصوت من الخلفية: ينبّه الإشعار نفسه
         fun notifId(r: Reminder) = 7000 + (r.id % 1000)
 
-        fun build(c: Context, r: Reminder): Notification {
+        fun build(c: Context, r: Reminder, fallback: Boolean = false): Notification {
             val nm = c.getSystemService(NotificationManager::class.java)
             if (Build.VERSION.SDK_INT >= 26) {
                 val ch = NotificationChannel(CH, "تنبيهاتي", NotificationManager.IMPORTANCE_HIGH)
                 ch.setSound(null, null); ch.enableVibration(false)
                 nm.createNotificationChannel(ch)
+                nm.createNotificationChannel(NotificationChannel(CH_FALLBACK, "تنبيهات (بصوت النظام)", NotificationManager.IMPORTANCE_HIGH))
             }
             val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val stop = PendingIntent.getService(c, notifId(r), Intent(c, ReminderService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val body = if (r.dhikr) (Reminders.randomDhikr(c) ?: r.body) else r.body
-            val b = Notification.Builder(c, CH)
+            val b = Notification.Builder(c, if (fallback) CH_FALLBACK else CH)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentTitle(r.title).setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
@@ -213,7 +225,7 @@ class ReminderService : Service() {
         }
 
         fun post(c: Context, r: Reminder, n: Notification?) {
-            c.getSystemService(NotificationManager::class.java).notify(notifId(r), n ?: build(c, r))
+            c.getSystemService(NotificationManager::class.java).notify(notifId(r), n ?: build(c, r, fallback = true))
         }
     }
 }

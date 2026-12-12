@@ -79,6 +79,32 @@ class PrayerAlertsScheduler {
     }
   }
 
+  /// هل يسمح النظام بإشعارات دقيقة؟ (Android 12+ يمنعها افتراضيًا حتى يمنحها المستخدم). غير Android: نعم.
+  Future<bool> canExact() async {
+    try {
+      final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      return a == null ? true : (await a.canScheduleExactNotifications()) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  AndroidScheduleMode _mode = AndroidScheduleMode.inexactAllowWhileIdle;
+
+  Future<void> requestNotificationsOnly() async {
+    try {
+      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+      await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true, badge: false, sound: true);
+    } catch (_) {}
+  }
+
+  /// يفتح شاشة النظام لمنح «المنبهات والتذكيرات» (Android 12+). يُستدعى من زر في شاشة التنبيهات.
+  Future<void> requestExactAlarms() async {
+    try {
+      await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission();
+    } catch (_) {}
+  }
+
   Future<void> ensurePermissions() async {
     final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await a?.requestNotificationsPermission();
@@ -127,6 +153,7 @@ class PrayerAlertsScheduler {
     for (final r in await _plugin.pendingNotificationRequests()) {
       if (r.id < 7000000 || r.id >= 9000000) { try { await _plugin.cancel(id: r.id); } catch (_) {} }
     }
+    _mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     final cfg = _prayerPrefs;
     final now = DateTime.now();
     final base = DateTime(now.year, now.month, now.day);
@@ -209,15 +236,15 @@ class PrayerAlertsScheduler {
         j++;
         if (!at.isAfter(now) || inMute(at) || (d == 0 && _prayerWird.isDone(t))) continue;
         final nid = 20000 + d * 1000 + pi * 100 + (j % 100);
-        await _plugin.zonedSchedule(
+        await _safe(() => _plugin.zonedSchedule(
           id: nid,
           title: 'ورد ${p.ar}',
           body: _prayerWird.label(t),
           scheduledDate: tz.TZDateTime.from(at, tz.local),
           notificationDetails: NotificationDetails(android: AndroidNotificationDetails('remind_${p.key}', 'remind_${p.key}', importance: Importance.high, priority: Priority.high, icon: 'ic_notification')),
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          androidScheduleMode: _mode,
           payload: 'wird',
-        );
+        ));
       }
     }
     await _native.schedulePrayer(jsonEncode({
@@ -229,8 +256,17 @@ class PrayerAlertsScheduler {
 
   String _ar(int m) => m == 1 ? 'دقيقة' : m == 2 ? 'دقيقتين' : m <= 10 ? '$m دقائق' : '$m دقيقة';
 
+  /// فشل إشعار واحد لا يجب أن يُسقط بقية الجدولة (ولا صوت الأذان الأصلي).
+  Future<void> _safe(Future<void> Function() f) async {
+    try {
+      await f();
+    } catch (e) {
+      debugPrint('notification schedule skipped: $e');
+    }
+  }
+
   Future<void> _notify(int id, _Ev e, String title, String body, String channel) {
-    return _plugin.zonedSchedule(
+    return _safe(() => _plugin.zonedSchedule(
       id: id,
       title: title,
       body: body,
@@ -238,9 +274,9 @@ class PrayerAlertsScheduler {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(channel, channel, importance: Importance.high, priority: Priority.high, icon: 'ic_notification'),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: _mode,
       payload: 'prayer',
-    );
+    ));
   }
 }
 

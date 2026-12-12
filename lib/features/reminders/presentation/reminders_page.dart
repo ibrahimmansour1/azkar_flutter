@@ -17,13 +17,36 @@ class PrayerRemindersPage extends StatefulWidget {
   State<PrayerRemindersPage> createState() => _PrayerRemindersPageState();
 }
 
-class _PrayerRemindersPageState extends State<PrayerRemindersPage> {
+class _PrayerRemindersPageState extends State<PrayerRemindersPage> with WidgetsBindingObserver {
   Map<String, dynamic> dnd = {'granted': false, 'active': false, 'end': 0};
+  bool exactOk = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _dnd();
+    _exact();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _exact();
+  }
+
+  /// بعد العودة من شاشة «المنبهات والتذكيرات»: نعيد الفحص ونعيد الجدولة بالدقة الجديدة.
+  Future<void> _exact() async {
+    final sch = context.read<PrayerAlertsScheduler>();
+    final ok = await sch.canExact();
+    if (!mounted) return;
+    if (ok && !exactOk) sch.reschedule();
+    setState(() => exactOk = ok);
   }
 
   Future<void> _dnd() async {
@@ -131,12 +154,13 @@ class _PrayerRemindersPageState extends State<PrayerRemindersPage> {
       body: ListenableBuilder(
         listenable: context.read<PrayerPrefs>(),
         builder: (context, _) => ListView(padding: const EdgeInsets.all(12), children: [
-          Panel(
-            child: Row(children: [
-              const Expanded(child: Text('إذن الإشعارات والتنبيهات الدقيقة لازم لعمل الأذان والتذكيرات.', style: TextStyle(fontSize: 13))),
-              TextButton(onPressed: context.read<PrayerAlertsScheduler>().ensurePermissions, child: const Text('منح')),
-            ]),
-          ),
+          if (!exactOk)
+            Panel(
+              child: Row(children: [
+                const Expanded(child: Text('عشان الأذان والتذكيرات تيجي في ثانيتها فعّل «المنبهات والتذكيرات» للتطبيق. من غيرها ممكن تتأخر دقايق وصوت الأذان ممكن ما يشتغلش.', style: TextStyle(fontSize: 13))),
+                TextButton(onPressed: () async { await context.read<PrayerAlertsScheduler>().ensurePermissions(); }, child: const Text('تفعيل')),
+              ]),
+            ),
           _block(title: 'تذكير قبل الأذان', sub: 'مثال: «الصلاة بعد ١٥ دقيقة»', on: context.read<PrayerPrefs>().preOn, onOn: (v) { context.read<PrayerPrefs>().preOn = v; _save(); }, min: context.read<PrayerPrefs>().preMin, over: context.read<PrayerPrefs>().preOver, pre: true),
           _block(title: 'تذكير بعد الأذان', sub: 'للتنبيه لمن لم يصلِّ بعد', on: context.read<PrayerPrefs>().postOn, onOn: (v) { context.read<PrayerPrefs>().postOn = v; _save(); }, min: context.read<PrayerPrefs>().postMin, over: context.read<PrayerPrefs>().postOver, pre: false),
           _silent(),
