@@ -22,6 +22,8 @@ class TimeService extends ChangeNotifier {
 
   bool get usageGranted => info['usage'] == true;
   bool get overlayGranted => info['overlay'] == true;
+  /// «استثناء 5 دقايق» مرة في اليوم: هل استُخدمت اليوم؟
+  bool get snoozeUsed => info['snoozeUsed'] == true;
   bool get a11yAvailable => info['a11yAvailable'] == true;
   bool get a11yEnabled => info['a11yEnabled'] == true;
 

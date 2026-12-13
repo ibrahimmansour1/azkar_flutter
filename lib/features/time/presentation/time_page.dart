@@ -314,7 +314,8 @@ class _TimePageState extends State<TimePage> with WidgetsBindingObserver {
     if (active == 0) return 'مفيش قواعد حجب. أنت اللي بتقرر.';
     if (!s.settings.blocking) return 'الحجب متوقف بقرارك.';
     if (!s.blockingReady) return 'الحجب محتاج إذن عشان يشتغل — دوس «قاعدة حجب» وكمّل الخطوات.';
-    return 'الحجب شغال ✓ · $active ${active == 1 ? 'قاعدة' : 'قواعد'} · استثناء 5 دقايق متاح';
+    final base = 'الحجب شغال ✓ · $active ${active == 1 ? 'قاعدة' : 'قواعد'}';
+    return s.snoozeUsed ? base : '$base · استثناء 5 دقايق متاح';
   }
 
   String _ruleText(BlockRule r) {

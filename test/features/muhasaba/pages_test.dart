@@ -50,6 +50,11 @@ void main() {
     // إلغاء
     await h.tap(find.byKey(const Key('chk_quran_wird')));
     expect(h.vm.liveScore, 30);
+    // الضغط على أي مكان في بطاقة بند نعم/لا (اسمه مثلًا) يعمل مثل الدائرة
+    await h.tap(find.descendant(of: find.byKey(const Key('item_quran_wird')), matching: find.text('الورد القرآني اليومي')));
+    expect(h.vm.liveScore, 45);
+    await h.tap(find.descendant(of: find.byKey(const Key('item_quran_wird')), matching: find.text('الورد القرآني اليومي')));
+    expect(h.vm.liveScore, 30);
     // معذور: يخرج من المقام
     await h.tap(find.byKey(const Key('imenu_sadaqa')));
     await h.tap(find.text('معذور النهارده'));

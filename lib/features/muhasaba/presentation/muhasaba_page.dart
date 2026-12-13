@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import 'package:azkar/core/l10n/l10n_text.dart';
 import 'package:azkar/core/ui/ui.dart';
+import 'package:azkar/features/muhasaba/domain/library.dart' show ItemType;
 import 'package:azkar/features/muhasaba/domain/models.dart';
 import 'package:azkar/features/muhasaba/domain/rewards.dart';
 import 'package:azkar/features/muhasaba/domain/scoring.dart';
@@ -152,6 +153,10 @@ class _MuhasabaPageState extends State<MuhasabaPage> with WidgetsBindingObserver
       out.add(Panel(
         key: Key('item_${it.id}'),
         opacity: e?.excused == true ? .5 : 1,
+        // بند نعم/لا: الضغط على أي مكان في البطاقة يعمل مثل الدائرة
+        onTap: it.type == ItemType.yesNo && !locked && e?.excused != true
+            ? () => _onChanged(vm, it, (e ?? const Entry()).copyWith(v: (e?.v ?? 0) >= 1 ? 0 : 1))
+            : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(

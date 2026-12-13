@@ -114,6 +114,23 @@ void main() {
     await h.dispose();
   });
 
+  testWidgets('status line offers the 5-minute exemption only while today\'s one is unused', (t) async {
+    final h = Harness(t);
+    h.plat.usage = true;
+    h.plat.overlay = true;
+    await h.start(const TimePage(), onboarded: true);
+    await h.tap(find.byKey(const Key('lock_now')));
+    await h.tap(find.byKey(const Key('lock_video')));
+    await h.tap(find.byKey(const Key('lock_go')));
+    expect(find.textContaining('استثناء 5 دقايق متاح'), findsOneWidget);
+    h.plat.snoozeUsed = true;
+    await t.runAsync(() => h.time.refresh());
+    await h.settle();
+    expect(find.textContaining('استثناء 5 دقايق متاح'), findsNothing);
+    expect(find.textContaining('الحجب شغال ✓'), findsOneWidget);
+    await h.dispose();
+  });
+
   testWidgets('"lock something now" creates an hour-long timed block per category', (t) async {
     final h = Harness(t);
     h.plat.usage = true;

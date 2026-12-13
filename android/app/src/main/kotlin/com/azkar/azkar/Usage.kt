@@ -140,7 +140,7 @@ object Usage {
 
     fun toJson(c: Context, m: Map<String, Stat>, minMs: Long = 1000): JSONArray {
         val arr = JSONArray()
-        m.entries.filter { it.value.ms >= minMs && it.key != c.packageName && !Guard.isSystemUi(c, it.key) && !Guard.isHome(c, it.key) }
+        m.entries.filter { it.value.ms >= minMs && it.key != c.packageName && !Guard.isSystemUi(c, it.key) && !Guard.isHome(c, it.key) && !Guard.exemptFor(c, it.key, "all") }
             .sortedByDescending { it.value.ms }
             .forEach { (p, s) ->
                 arr.put(JSONObject().put("pkg", p).put("label", label(c, p)).put("cat", category(c, p)).put("ms", s.ms).put("opens", s.opens))

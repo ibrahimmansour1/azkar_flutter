@@ -34,6 +34,8 @@ object Guard {
     fun save(c: Context, json: String) { p(c).edit().putString("rules", json).apply() }
     private fun cfg(c: Context): JSONObject = try { JSONObject(p(c).getString("rules", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
 
+    fun snoozeUsedToday(c: Context): Boolean = p(c).getString("snoozeDate", "") == dateKey()
+
     fun hasWork(c: Context): Boolean {
         val j = cfg(c)
         return (j.optBoolean("enabled", true) && (j.optJSONArray("rules")?.length() ?: 0) > 0) || (j.optJSONArray("limits")?.length() ?: 0) > 0
@@ -76,18 +78,29 @@ object Guard {
         return s
     }
 
-    /** الاستثناءات الأساسية: لا تُحجب أبدًا ولا يملك المستخدم إزالتها. */
+    /** الاستثناءات الصلبة: لا تُحجب أبدًا ولا يملك المستخدم إزالتها (هاتف، رسائل، إعدادات، بنوك، طوارئ...). */
     fun isCoreExempt(c: Context, pkg: String): Boolean {
         if (pkg == c.packageName || pkg in fixedExempt || pkg in defaultOf(c)) return true
         val l = pkg.lowercase()
-        if (listOf("bank", "health", "medical", "pharma", "hospital", "clinic", "doctor", "emergency").any { l.contains(it) }) return true
-        return try {
-            val f = c.packageManager.getApplicationInfo(pkg, 0).flags
-            (f and ApplicationInfo.FLAG_SYSTEM) != 0 && (f and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
-        } catch (_: Exception) { false }
+        return listOf("bank", "health", "medical", "pharma", "hospital", "clinic", "doctor", "emergency").any { l.contains(it) }
     }
 
-    fun isExempt(c: Context, pkg: String) = isCoreExempt(c, pkg) || pkg in userExempt(c)
+    /**
+     * تطبيق نظام (مثبّت من المصنع ولم يُحدَّث) من فئة «غير ملهية» (حاسبة، ملفات...): لا يدخل في قواعد التصنيف/«الكل».
+     * لكن YouTube مثلًا مثبّت كتطبيق نظام في أجهزة كثيرة وهو بالضبط ما يريد المستخدم حجبه، لذلك الفئات الملهية تُحجب،
+     * وأي قاعدة صريحة بتطبيق بعينه (pkg:) تسري دائمًا.
+     */
+    fun isSoftSystem(c: Context, pkg: String): Boolean = try {
+        val f = c.packageManager.getApplicationInfo(pkg, 0).flags
+        (f and ApplicationInfo.FLAG_SYSTEM) != 0 && (f and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0 && Usage.category(c, pkg) == "other"
+    } catch (_: Exception) { false }
+
+    /** هل يُستثنى [pkg] من قاعدة هدفها [target]؟ */
+    fun exemptFor(c: Context, pkg: String, target: String): Boolean =
+        isCoreExempt(c, pkg) || pkg in userExempt(c) || (isSoftSystem(c, pkg) && !target.startsWith("pkg:"))
+
+    /** للعرض في القوائم: هل هو مستثنى بصفة عامة؟ */
+    fun isExempt(c: Context, pkg: String) = isCoreExempt(c, pkg) || pkg in userExempt(c) || isSoftSystem(c, pkg)
 
     // ---------------- حالة القفل الإجباري ----------------
     fun setLockActive(c: Context, on: Boolean) { p(c).edit().putLong("lockSince", if (on) System.currentTimeMillis() else 0L).apply() }
@@ -144,10 +157,10 @@ object Guard {
     }
 
     private fun usedMs(c: Context, target: String): Long =
-        usageToday(c).filter { (k, _) -> !isExempt(c, k) && matches(c, target, k) }.values.sumOf { it.ms }
+        usageToday(c).filter { (k, _) -> !exemptFor(c, k, target) && matches(c, target, k) }.values.sumOf { it.ms }
 
     private fun usedOpens(c: Context, target: String): Int =
-        usageToday(c).filter { (k, _) -> !isExempt(c, k) && matches(c, target, k) }.values.sumOf { it.opens }
+        usageToday(c).filter { (k, _) -> !exemptFor(c, k, target) && matches(c, target, k) }.values.sumOf { it.opens }
 
     private fun minutesNow(): Int = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
     private fun dow(): Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
@@ -162,7 +175,7 @@ object Guard {
     fun decide(c: Context, pkg: String): Verdict? {
         val j = cfg(c)
         if (!j.optBoolean("enabled", true)) return null
-        if (isExempt(c, pkg)) return null
+        if (isCoreExempt(c, pkg) || pkg in userExempt(c)) return null
         val now = System.currentTimeMillis()
         if (j.optLong("pauseUntil", 0L) > now) return null // «استثناء ساعة»/إيقاف مؤقت
         val sp = p(c)
@@ -177,7 +190,7 @@ object Guard {
             val r = rules.getJSONObject(i)
             if (!r.optBoolean("on", true)) continue
             val target = r.optString("target")
-            if (!matches(c, target, pkg)) continue
+            if (!matches(c, target, pkg) || exemptFor(c, pkg, target)) continue
             val id = r.optString("id")
             when (r.optString("kind")) {
                 "time_limit" -> {
@@ -210,7 +223,7 @@ object Guard {
                     if (from < 0 || to < 0 || inWindow(from, to, minutesNow())) return Verdict(id, "category", "التصنيف ده موقوف دلوقتي بقرارك.")
                 }
                 "timed" -> {
-                    if (r.optLong("until") > now) return Verdict(id, "timed", "الحجب المؤقت اللي فعّلته شغال لحد ${fmtAt(r.optLong("until"))}.")
+                    if (r.optLong("until") > now) return Verdict(id, "timed", "الحجب المؤقت اللي فعّلته شغال لحد الساعة ${fmtAt(r.optLong("until"))}")
                 }
             }
         }
@@ -252,7 +265,7 @@ object Guard {
         c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private val suggestions = listOf("صفحة قرآن؟", "٥ دقايق رياضة؟", "مكالمة لوالدك؟", "كوب ماء ونَفَس عميق؟")
+    private val suggestions = listOf("صفحة قرآن؟", "5 دقايق رياضة؟", "مكالمة لوالدك؟", "كوب ماء ونَفَس عميق؟")
 
     private fun show(c: Context, pkg: String, v: Verdict, a11y: AccessibilityService?) {
         val canApp = Settings.canDrawOverlays(c)
@@ -290,7 +303,7 @@ object Guard {
         val lp = { LinearLayout.LayoutParams(-1, (50 * dp).toInt()).apply { topMargin = (12 * dp).toInt() } }
         col.addView(btn("تمام", true) { hide(); goHome(c) }, lp().apply { topMargin = (28 * dp).toInt() })
         val snoozeUsed = p(c).getString("snoozeDate", "") == dateKey()
-        if (!snoozeUsed) col.addView(btn("استثناء ٥ دقايق (مرة في اليوم)", false) {
+        if (!snoozeUsed) col.addView(btn("استثناء 5 دقايق (مرة في اليوم)", false) {
             p(c).edit().putString("snoozeDate", dateKey()).putLong("snoozeUntil", System.currentTimeMillis() + 5 * 60_000L).putString("snoozePkg", pkg).apply()
             log(c, "snoozed", pkg, v.ruleId); hide()
         }, lp())
@@ -305,7 +318,10 @@ object Guard {
         try {
             wm.addView(root, params)
             overlay = root; overlayPkg = pkg; overlayWm = wm
-        } catch (_: Exception) { goHome(c) }
+        } catch (e: Exception) {
+            android.util.Log.w("AzkarGuard", "overlay failed (canApp=$canApp, a11y=${a11y != null}): $e")
+            goHome(c)
+        }
     }
 
     /** سؤال حسابي صغير قبل الإيقاف (يمنع الضغطة اللاإرادية). */
@@ -332,9 +348,12 @@ object Guard {
     private var lastAlertCheck = 0L
 
     /** يُستدعى كل ~2 ثانية من ListenerService (شبكة أمان بجانب إمكانية الوصول). */
+    private var lastLoggedFg: String? = null
+
     fun tick(c: Context) {
         if (!hasWork(c) || !Usage.granted(c)) return
         val fg = Usage.foregroundNow(c)
+        if (fg != lastLoggedFg) { lastLoggedFg = fg; android.util.Log.d("AzkarGuard", "foreground=$fg") }
         if (fg != null) onForeground(c, fg)
         val now = System.currentTimeMillis()
         if (now - lastAlertCheck > 30_000) { lastAlertCheck = now; alerts(c) }

@@ -110,6 +110,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "a11yEnabled" to Guard.a11yEnabled(this),
                     "overlay" to Settings.canDrawOverlays(this),
                     "usage" to Usage.granted(this),
+                    "snoozeUsed" to Guard.snoozeUsedToday(this),
                     "battery" to (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)),
                 ))
                 "openAccessibility" -> {

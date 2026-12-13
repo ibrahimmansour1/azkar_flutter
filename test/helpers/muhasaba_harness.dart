@@ -13,12 +13,12 @@ import 'package:azkar/features/muhasaba/presentation/muhasaba_view_model.dart';
 import 'package:azkar/features/time/data/time_service.dart';
 
 class FakeGuardPlatform extends IosPlatformFeatures {
-  bool usage = false, overlay = false;
+  bool usage = false, overlay = false, snoozeUsed = false;
   final opened = <String>[];
   final pushes = <String>[];
   String todayJson = '[]';
   @override
-  Future<Map<String, dynamic>> guardInfo() async => {'a11yAvailable': false, 'a11yEnabled': false, 'overlay': overlay, 'usage': usage, 'battery': false};
+  Future<Map<String, dynamic>> guardInfo() async => {'a11yAvailable': false, 'a11yEnabled': false, 'overlay': overlay, 'usage': usage, 'battery': false, 'snoozeUsed': snoozeUsed};
   @override
   Future<bool> usageGranted() async => usage;
   @override

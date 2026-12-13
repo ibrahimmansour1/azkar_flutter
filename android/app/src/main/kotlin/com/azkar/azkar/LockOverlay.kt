@@ -122,12 +122,12 @@ class LockOverlay(
             isClickable = true
         }
         // الوضع الصارم: لا زر تخطي، ولا يُفتح الموبايل إلا بإنهاء الأذكار.
-        // لكن دائمًا فيه مخرج أمان: «طوارئ» (ضغطة مطوّلة ٣ ثوانٍ) + إنهاء تلقائي بعد ١٥ دقيقة.
+        // لكن دائمًا فيه مخرج أمان: «طوارئ» (ضغطة مطوّلة 3 ثوانٍ) + إنهاء تلقائي بعد 15 دقيقة.
         val strict = NativeSettings.strict(ctx)
         if (!strict) col.addView(skip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14f) })
         else {
             val sos = TextView(ctx).apply {
-                this.text = "طوارئ — اضغط مطوّلًا ٣ ثوانٍ للخروج"
+                this.text = "طوارئ — اضغط مطوّلًا 3 ثوانٍ للخروج"
                 setTextColor(Color.argb(150, 255, 255, 255)); textSize = 12f; gravity = Gravity.CENTER
                 setPadding(dp(24f), dp(12f), dp(24f), dp(12f))
             }
