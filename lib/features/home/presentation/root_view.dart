@@ -13,6 +13,7 @@ import 'package:azkar/core/l10n/l10n_text.dart';
 import 'package:azkar/data/models/app_models.dart';
 import 'package:azkar/features/adhan/presentation/adhan_settings_page.dart';
 import 'package:azkar/features/habit_breaker/presentation/screens/hb_entry.dart';
+import 'package:azkar/features/muhasaba/presentation/muhasaba_page.dart';
 import 'package:azkar/features/prayer_times/presentation/prayer_home_page.dart';
 import 'package:azkar/features/prayer_wird/presentation/prayer_wird_page.dart';
 import 'package:azkar/features/qibla/presentation/qibla_page.dart';
@@ -87,6 +88,9 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
       case 'prayer':
         Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerHomePage()));
         break;
+      case 'muhasaba':
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const MuhasabaPage()));
+        break;
       case 'habit:today':
       case 'habit:urge':
       case 'habit:relapse':
@@ -125,6 +129,7 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
       case 'qibla': w = const QiblaPage(); break;
       case 'pwird': w = const PrayerWirdPage(); break;
       case 'habitbreaker': w = const HabitBreakerEntry(); break;
+      case 'muhasaba': w = const MuhasabaPage(); break;
       case 'stats': w = Scaffold(appBar: gradientAppBar(context, 'الإحصائيات'), body: const StatsTab()); break;
     }
     if (w != null) Navigator.push(context, MaterialPageRoute(builder: (_) => w!));

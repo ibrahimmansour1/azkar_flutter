@@ -88,6 +88,34 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
                 "dndRestore" -> { Dnd.restoreNow(this); result.success(Dnd.status(this)) }
+                "usageGranted" -> result.success(Usage.granted(this))
+                "usageOpenSettings" -> { Usage.openSettings(this); result.success(null) }
+                "usageToday" -> {
+                    val now = System.currentTimeMillis()
+                    result.success(Usage.toJson(this, Usage.perApp(this, Usage.dayStart(now), now)).toString())
+                }
+                "usageDay" -> {
+                    val a = call.arguments as Map<*, *>
+                    result.success(Usage.toJson(this, Usage.perApp(this, (a["from"] as Number).toLong(), (a["to"] as Number).toLong())).toString())
+                }
+                "launchableApps" -> result.success(Usage.launchable(this).toString())
+                "pushGuard" -> {
+                    Guard.save(this, call.arguments as String)
+                    NativeSettings.applyAll(this)
+                    result.success(null)
+                }
+                "guardEvents" -> result.success(Guard.drainEvents(this))
+                "guardInfo" -> result.success(mapOf(
+                    "a11yAvailable" to Guard.a11yAvailable(),
+                    "a11yEnabled" to Guard.a11yEnabled(this),
+                    "overlay" to Settings.canDrawOverlays(this),
+                    "usage" to Usage.granted(this),
+                    "battery" to (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)),
+                ))
+                "openAccessibility" -> {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    result.success(null)
+                }
                 "stopSound" -> { SoundPlayer.stop(); result.success(null) }
                 "previewSound" -> {
                     @Suppress("UNCHECKED_CAST")

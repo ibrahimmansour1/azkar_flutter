@@ -121,8 +121,27 @@ class LockOverlay(
             setPadding(dp(32f), dp(14f), dp(32f), dp(14f))
             isClickable = true
         }
-        // الوضع الصارم: لا زر تخطي، ولا يُفتح الموبايل إلا بإنهاء الأذكار
-        if (!NativeSettings.strict(ctx)) col.addView(skip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14f) })
+        // الوضع الصارم: لا زر تخطي، ولا يُفتح الموبايل إلا بإنهاء الأذكار.
+        // لكن دائمًا فيه مخرج أمان: «طوارئ» (ضغطة مطوّلة ٣ ثوانٍ) + إنهاء تلقائي بعد ١٥ دقيقة.
+        val strict = NativeSettings.strict(ctx)
+        if (!strict) col.addView(skip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14f) })
+        else {
+            val sos = TextView(ctx).apply {
+                this.text = "طوارئ — اضغط مطوّلًا ٣ ثوانٍ للخروج"
+                setTextColor(Color.argb(150, 255, 255, 255)); textSize = 12f; gravity = Gravity.CENTER
+                setPadding(dp(24f), dp(12f), dp(24f), dp(12f))
+            }
+            val release = Runnable { if (!closing) { closing = true; Guard.log(ctx, "lock_emergency", ""); close(record = false) } }
+            sos.setOnTouchListener { _, ev ->
+                when (ev.action) {
+                    android.view.MotionEvent.ACTION_DOWN -> { h.postDelayed(release, 3000); true }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { h.removeCallbacks(release); true }
+                    else -> true
+                }
+            }
+            col.addView(sos, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10f) })
+            h.postDelayed({ if (!closing) { closing = true; Guard.log(ctx, "lock_timeout", ""); close(record = false) } }, 15 * 60_000L)
+        }
 
         circle.setOnClickListener {
             if (closing) return@setOnClickListener
@@ -153,15 +172,33 @@ class LockOverlay(
         lp.gravity = Gravity.TOP or Gravity.START
         wm.addView(r, lp)
         root = r
+        Guard.setLockActive(ctx, true)
         r.requestFocus()
+        watchCalls()
     }
 
-    fun close() {
+    /** لو جاءت مكالمة أثناء القفل نخفي الشاشة مؤقتًا حتى يرد المستخدم، ثم تعود. */
+    private fun watchCalls() {
+        h.postDelayed(object : Runnable {
+            override fun run() {
+                val r = root ?: return
+                val m = ctx.getSystemService(android.media.AudioManager::class.java).mode
+                val inCall = m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_RINGTONE ||
+                    m == android.media.AudioManager.MODE_IN_COMMUNICATION
+                r.visibility = if (inCall) View.GONE else View.VISIBLE
+                Guard.setLockActive(ctx, !inCall)
+                h.postDelayed(this, 1000)
+            }
+        }, 1000)
+    }
+
+    fun close(record: Boolean = true) {
         val r = root ?: return
         root = null
         h.removeCallbacksAndMessages(null)
+        Guard.setLockActive(ctx, false)
         runCatching { wm.removeView(r) }
-        onFinish(n)
+        onFinish(if (record) n else 0)
     }
 
     /** إزالة بدون تسجيل (عند تدمير الخدمة). */
@@ -169,6 +206,7 @@ class LockOverlay(
         val r = root ?: return
         root = null
         h.removeCallbacksAndMessages(null)
+        Guard.setLockActive(ctx, false)
         runCatching { wm.removeView(r) }
     }
 }

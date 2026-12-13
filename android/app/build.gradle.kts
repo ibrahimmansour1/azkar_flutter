@@ -32,6 +32,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // نكهتان: play (متوافقة مع سياسات Google Play: بلا AccessibilityService ولا QUERY_ALL_PACKAGES)
+    // وdirect (APK مباشر: قفل/حجب أقوى عبر خدمة إمكانية الوصول).
+    flavorDimensions += "dist"
+    productFlavors {
+        create("play") { dimension = "dist" }
+        create("direct") { dimension = "dist" }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

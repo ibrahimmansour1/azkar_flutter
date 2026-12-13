@@ -83,4 +83,28 @@ class AndroidPlatformFeatures extends PlatformFeatures {
   Future<Map<String, dynamic>> dndRestore() => _dnd('dndRestore');
   @override
   Future<void> pushWidgets(String json) => _call('pushWidgets', json);
+
+  @override
+  Future<bool> usageGranted() async => (await _call<bool>('usageGranted')) ?? false;
+  @override
+  Future<void> usageOpenSettings() => _call('usageOpenSettings');
+  @override
+  Future<String> usageToday() async => (await _call<String>('usageToday')) ?? '[]';
+  @override
+  Future<String> usageRange(int fromMs, int toMs) async => (await _call<String>('usageDay', {'from': fromMs, 'to': toMs})) ?? '[]';
+  @override
+  Future<String> launchableApps() async => (await _call<String>('launchableApps')) ?? '[]';
+  @override
+  Future<void> pushGuard(String json) => _call('pushGuard', json);
+  @override
+  Future<String> guardEvents() async => (await _call<String>('guardEvents')) ?? '[]';
+  @override
+  Future<Map<String, dynamic>> guardInfo() async {
+    final r = await _call<Map<Object?, Object?>>('guardInfo');
+    bool b(String k) => r?[k] == true;
+    return {'a11yAvailable': b('a11yAvailable'), 'a11yEnabled': b('a11yEnabled'), 'overlay': b('overlay'), 'usage': b('usage'), 'battery': b('battery')};
+  }
+
+  @override
+  Future<void> openAccessibility() => _call('openAccessibility');
 }

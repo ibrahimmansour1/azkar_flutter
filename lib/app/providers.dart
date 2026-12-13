@@ -27,6 +27,10 @@ import 'package:azkar/features/wird/presentation/dua_wird_view_model.dart';
 import 'package:azkar/features/wird/presentation/quran_wird_view_model.dart';
 import 'package:azkar/features/tasks/presentation/productivity_view_model.dart';
 import 'package:azkar/features/reminders/presentation/reminders_view_model.dart';
+import 'package:azkar/features/muhasaba/data/auto_signals.dart';
+import 'package:azkar/features/muhasaba/data/muhasaba_db.dart';
+import 'package:azkar/features/muhasaba/presentation/muhasaba_view_model.dart';
+import 'package:azkar/features/time/data/time_service.dart';
 
 /// ما يُبنى مرة واحدة عند الإقلاع ويُمرَّر لباقي الشجرة.
 class AppDeps {
@@ -55,6 +59,9 @@ class AppDeps {
   final PrayerAlertsScheduler prayerScheduler;
   final HabitStore habitStore;
   final HabitNotifier habitNotifier;
+  final MuhasabaDb muhasabaDb;
+  final TimeService time;
+  final MuhasabaViewModel muhasaba;
   const AppDeps({
     required this.prefs,
     required this.platform,
@@ -81,10 +88,13 @@ class AppDeps {
     required this.prayerScheduler,
     required this.habitStore,
     required this.habitNotifier,
+    required this.muhasabaDb,
+    required this.time,
+    required this.muhasaba,
   });
 
   /// يبني كل الاعتماديات من التخزين والمنصة (بدون تحميل بيانات).
-  factory AppDeps.build(PrefsStore prefs, PlatformFeatures platform) {
+  factory AppDeps.build(PrefsStore prefs, PlatformFeatures platform, MuhasabaDb muhasabaDb) {
     final log = ActivityLog(prefs);
     final quran = QuranWirdViewModel(prefs, log);
     final dua = DuaWirdViewModel(prefs, log);
@@ -106,6 +116,8 @@ class AppDeps {
     final prayerVm = PrayerTimesViewModel(prayerPrefs);
     final prayerWird = PrayerWirdVm(habits, quran, prod, readingVm);
     final habitStore = HabitStore();
+    final time = TimeService(muhasabaDb, platform);
+    final muhasaba = MuhasabaViewModel(muhasabaDb, signals: AppAutoSignals(log, quran, time), time: time);
     return AppDeps(
       prefs: prefs,
       platform: platform,
@@ -132,6 +144,9 @@ class AppDeps {
       prayerScheduler: PrayerAlertsScheduler(reminders, prayerVm, prayerWird, muezzins, prayerPrefs, platform),
       habitStore: habitStore,
       habitNotifier: HabitNotifier(habitStore, platform),
+      muhasabaDb: muhasabaDb,
+      time: time,
+      muhasaba: muhasaba,
     );
   }
 
@@ -156,6 +171,9 @@ class AppDeps {
     // الصلاة: الرسم الأول من المخزّن، والتحديث/الجدولة بالخلفية بدون حجب الواجهة
     prayerVm.onResolved = prayerScheduler.reschedule;
     await prayerVm.init();
+    await time.init();
+    await muhasaba.load();
+    muhasaba.onReminderChanged = _syncMuhasabaReminder;
     unawaited(() async {
       try {
         await prayerScheduler.init();
@@ -165,10 +183,20 @@ class AppDeps {
           await prayerScheduler.requestNotificationsOnly();
         }
         await prayerScheduler.reschedule();
+        await _syncMuhasabaReminder();
       } catch (e) {
         debugPrint('prayerScheduler: $e');
       }
     }());
+  }
+
+  /// تذكير المراجعة المسائية اليومي (يُلغى لو المستخدم لم يكمل أول تشغيل أو أوقفه).
+  Future<void> _syncMuhasabaReminder() async {
+    try {
+      await prayerScheduler.setDaily(id: PrayerAlertsScheduler.muhasabaNotifId, on: muhasaba.onboarded && muhasaba.reminderOn, minutes: muhasaba.reminderMin, title: 'محاسبتي', body: 'دقيقة تراجع فيها يومك؟ من غير لوم، بس نشوف حالنا.');
+    } catch (e) {
+      debugPrint('muhasaba reminder: $e');
+    }
   }
 }
 
@@ -200,4 +228,6 @@ List<SingleChildWidget> buildProviders(AppDeps d) => [
       Provider<PrayerAlertsScheduler>.value(value: d.prayerScheduler),
       ChangeNotifierProvider<HabitStore>.value(value: d.habitStore),
       Provider<HabitNotifier>.value(value: d.habitNotifier),
+      ChangeNotifierProvider<TimeService>.value(value: d.time),
+      ChangeNotifierProvider<MuhasabaViewModel>.value(value: d.muhasaba),
     ];

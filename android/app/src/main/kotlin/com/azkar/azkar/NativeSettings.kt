@@ -77,7 +77,7 @@ object NativeSettings {
 
     fun applyAll(c: Context) {
         try {
-            if (unlock(c) || popup(c) || duaPopup(c) || wLock(c)) c.startForegroundService(Intent(c, ListenerService::class.java))
+            if (unlock(c) || popup(c) || duaPopup(c) || wLock(c) || Guard.hasWork(c)) c.startForegroundService(Intent(c, ListenerService::class.java))
             else c.stopService(Intent(c, ListenerService::class.java))
         } catch (_: Exception) {}
         schedulePopup(c)

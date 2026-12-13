@@ -39,10 +39,23 @@ class ListenerService : Service() {
             .setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, 0x40000000 /* SPECIAL_USE */) else startForeground(1, n)
         val f = IntentFilter(Intent.ACTION_USER_PRESENT)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED) // USER_PRESENT محمي (النظام فقط يرسله)؛ NOT_EXPORTED كان يمنع وصوله فعليًا else registerReceiver(receiver, f)
+        // USER_PRESENT محمي (النظام فقط يرسله)؛ NOT_EXPORTED كان يمنع وصوله فعليًا
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_EXPORTED) else registerReceiver(receiver, f)
+    }
+
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    private val guardTick = object : Runnable {
+        override fun run() {
+            try {
+                val pm = getSystemService(PowerManager::class.java)
+                if (pm.isInteractive) Guard.tick(this@ListenerService)
+            } catch (_: Exception) {}
+            h.postDelayed(this, 2000)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        h.removeCallbacks(guardTick); h.postDelayed(guardTick, 2000)
         when (intent?.action) {
             ACTION_POPUP -> showDhikrPopup()
             ACTION_DUA -> showDuaPopup()
@@ -279,6 +292,8 @@ class ListenerService : Service() {
     }
 
     override fun onDestroy() {
+        h.removeCallbacks(guardTick)
+        Guard.hide()
         runCatching { unregisterReceiver(receiver) }
         bubble?.dismiss(); bubble = null
         popup?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }

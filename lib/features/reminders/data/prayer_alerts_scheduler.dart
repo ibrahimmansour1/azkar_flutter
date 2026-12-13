@@ -38,6 +38,8 @@ class PrayerAlertsScheduler {
   final PlatformFeatures _native;
   PrayerAlertsScheduler(this._reminders, this._prayerVm, this._prayerWird, this._muezzins, this._prayerPrefs, this._native);
   static const horizonDays = 3;
+  /// تذكير «محاسبتي» اليومي: خارج نطاق إشعارات الصلاة فلا يُلغى عند إعادة الجدولة.
+  static const muhasabaNotifId = 9000001;
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _inited = false, _busy = false, _again = false;
   Timer? _midnight;
@@ -139,6 +141,28 @@ class PrayerAlertsScheduler {
     });
   }
 
+  /// إشعار يومي ثابت (مثل تذكير المراجعة المسائية). `minutes` من منتصف الليل.
+  Future<void> setDaily({required int id, required bool on, required int minutes, required String title, required String body, String payload = 'muhasaba'}) async {
+    await init();
+    if (!on) {
+      await _safe(() => _plugin.cancel(id: id));
+      return;
+    }
+    final now = tz.TZDateTime.now(tz.local);
+    var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
+    if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
+    await _safe(() => _plugin.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: at,
+          notificationDetails: const NotificationDetails(android: AndroidNotificationDetails('muhasaba_daily', 'محاسبتي', importance: Importance.defaultImportance, icon: 'ic_notification')),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+          payload: payload,
+        ));
+  }
+
   Future<void> onResume() async {
     if (await _native.tzChanged()) {
       try { tz.setLocalLocation(tz.getLocation((await _native.timezoneName()) ?? 'Africa/Cairo')); } catch (_) {}
@@ -151,7 +175,7 @@ class PrayerAlertsScheduler {
     await init();
     // إلغاء إشعارات الصلاة فقط. إشعارات «كاسر العادات» (7–8 مليون) والتنبيهات على iOS (8–9 مليون) تُدار بشكل مستقل.
     for (final r in await _plugin.pendingNotificationRequests()) {
-      if (r.id < 7000000 || r.id >= 9000000) { try { await _plugin.cancel(id: r.id); } catch (_) {} }
+      if ((r.id < 7000000 || r.id >= 9000000) && r.id != muhasabaNotifId) { try { await _plugin.cancel(id: r.id); } catch (_) {} }
     }
     _mode = await canExact() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     final cfg = _prayerPrefs;

@@ -98,6 +98,7 @@ class _HomeViewState extends State<HomeView> {
           _chips(),
           const SizedBox(height: 12),
           _habitEntry(),
+          _muhasabaEntry(),
         ],
       ]),
     );
@@ -113,6 +114,20 @@ class _HomeViewState extends State<HomeView> {
       for (final h in habs) Panel(child: ListTile(contentPadding: EdgeInsets.zero, leading: habitIcon(h.icon, size: 24), title: Text(h.name), subtitle: const Text('عادة'), onTap: () => widget.onOpen('habits'))),
     ];
   }
+
+  Widget _muhasabaEntry() => Panel(
+        key: const Key('muhasaba_entry'),
+        onTap: () => widget.onOpen('muhasaba'),
+        child: Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: context.pal.gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)), child: Icon(Icons.self_improvement, color: context.pal.gold)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('محاسبتي', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: context.pal.tx)),
+            muted(context, 'راجع يومك بهدوء، وحدّد وقتك بنفسك'),
+          ])),
+          Icon(Icons.chevron_left_rounded, color: context.pal.mu),
+        ]),
+      );
 
   Widget _habitEntry() => Panel(
         onTap: () => widget.onOpen('habitbreaker'),

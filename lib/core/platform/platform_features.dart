@@ -38,6 +38,23 @@ abstract class PlatformFeatures {
   Future<void> dndOpenSettings();
   Future<Map<String, dynamic>> dndRestore();
   Future<void> pushWidgets(String json);
+
+  // ---- وقت الاستخدام والحجب (أندرويد فقط؛ الافتراضي آمن على iOS) ----
+  Future<bool> usageGranted() async => false;
+  Future<void> usageOpenSettings() async {}
+
+  /// JSON: [{pkg,label,cat,ms,opens}] مرتبة تنازليًا.
+  Future<String> usageToday() async => '[]';
+  Future<String> usageRange(int fromMs, int toMs) async => '[]';
+
+  /// JSON: [{pkg,label,cat,exempt}]
+  Future<String> launchableApps() async => '[]';
+  Future<void> pushGuard(String json) async {}
+
+  /// أحداث الحجب منذ آخر سحب: [{ts,event,pkg,rule}]
+  Future<String> guardEvents() async => '[]';
+  Future<Map<String, dynamic>> guardInfo() async => const {'a11yAvailable': false, 'a11yEnabled': false, 'overlay': false, 'usage': false, 'battery': false};
+  Future<void> openAccessibility() async {}
 }
 
 PlatformFeatures createPlatformFeatures() => Platform.isAndroid ? AndroidPlatformFeatures() : IosPlatformFeatures();

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- موارد تُستدعى بالاسم من الإشعارات (أيقونة + أصوات)؛ بدون هذا يحذفها تقليص الموارد في نسخة release فتفشل الإشعارات. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification,@raw/*,@drawable/widget_*,@drawable/launch_background" />
