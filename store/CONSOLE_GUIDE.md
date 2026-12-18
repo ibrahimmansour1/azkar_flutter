@@ -1,6 +1,6 @@
 # Publishing رفيق on Google Play: step by step
 
-Everything to upload is in `store/play/`. The texts are in `store/listing.md`. The build is `build/app/outputs/bundle/playRelease/app-play-release.aab`.
+Everything to upload is in `store/play/`. The texts are in `store/listing.md`. The build to upload is `store/rafiq-1.2.0.aab` (signed with your upload key).
 
 > Your developer account is personal, so Google requires a **closed test with at least 12 testers who stay opted in for 14 days in a row** before you can apply for production. The plan below starts that test immediately.
 
@@ -61,7 +61,7 @@ Policy → App content → **Foreground service permissions**. For each type, gi
 Testing → **Closed testing** → Create track (or use "Alpha")
 1. **Testers** tab → create an email list with **at least 12 Gmail addresses** (friends, family). Copy the **opt-in link** and send it to them. Each must open the link, tap "Become a tester", then install from Play.
 2. **Countries**: Egypt (add others you want).
-3. **Create release** → choose **Use Play App Signing** (recommended) → upload `app-play-release.aab` → release name `1.2.0` → notes: `الإصدار الأول من رفيق`
+3. **Create release** → choose **Use Play App Signing** (recommended) → upload `store/rafiq-1.2.0.aab` → release name `1.2.0` → notes: `الإصدار الأول من رفيق`
 4. **Review release → Start rollout to Closed testing**.
 5. Keep at least 12 testers opted in for **14 days**. Then Dashboard → **Apply for production** and answer the short survey about the test.
 
