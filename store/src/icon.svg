@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#14805f"/><stop offset="1" stop-color="#073b2c"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d77c"/><stop offset="1" stop-color="#c9a227"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256)">
+    <!-- نجمة ثمانية (ربع الحزب) -->
+    <g fill="none" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round">
+      <rect x="-118" y="-118" width="236" height="236"/>
+      <rect x="-118" y="-118" width="236" height="236" transform="rotate(45)"/>
+    </g>
+    <circle r="92" fill="#0a4a37" stroke="url(#gold)" stroke-width="6"/>
+    <!-- هلال -->
+    <path d="M22 -62 A66 66 0 1 0 22 62 A52 52 0 1 1 22 -62 Z" fill="#fbf3d9" transform="translate(-6 0)"/>
+    <polygon points="44.0,-22.0 47.8,-11.3 59.2,-10.9 50.2,-4.0 53.4,6.9 44.0,0.5 34.6,6.9 37.8,-4.0 28.8,-10.9 40.2,-11.3" fill="url(#gold)"/>
+  </g>
+</svg>

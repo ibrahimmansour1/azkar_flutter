@@ -58,7 +58,7 @@ class IosReminderScheduler {
     await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true, sound: true);
     await _plugin.zonedSchedule(
       id: reminderIdLimit - 1,
-      title: r.title.isEmpty ? 'أذكاري' : r.title,
+      title: r.title.isEmpty ? 'رفيق' : r.title,
       body: r.body,
       scheduledDate: tz.TZDateTime.now(tz.local).add(const Duration(seconds: 3)),
       notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true)),

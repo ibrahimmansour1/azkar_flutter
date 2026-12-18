@@ -57,7 +57,7 @@ class AzkarApp extends StatelessWidget {
     final st = context.watch<SettingsViewModel>();
     final pal = Pal.of(st.theme);
     return MaterialApp(
-      title: context.tr('أذكاري'),
+      title: context.tr('رفيق'),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(pal),
       builder: (c, child) => PalScope(pal: pal, child: Directionality(textDirection: lang.isRtl ? TextDirection.rtl : TextDirection.ltr, child: child!)),

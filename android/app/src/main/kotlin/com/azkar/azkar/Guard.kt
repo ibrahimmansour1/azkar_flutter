@@ -315,6 +315,7 @@ object Guard {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.OPAQUE,
         )
+        if (android.os.Build.VERSION.SDK_INT >= 30) params.setFitInsetsTypes(0)
         try {
             wm.addView(root, params)
             overlay = root; overlayPkg = pkg; overlayWm = wm

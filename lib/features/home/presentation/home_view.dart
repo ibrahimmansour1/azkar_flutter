@@ -67,7 +67,7 @@ class _HomeViewState extends State<HomeView> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 muted(context, 'السلام عليكم'),
-                Text('أذكاري', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: context.pal.tx)),
+                Text('رفيق', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: context.pal.tx)),
               ]),
             ),
             GestureDetector(

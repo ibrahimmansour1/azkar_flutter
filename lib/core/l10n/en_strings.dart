@@ -259,6 +259,7 @@ const Map<String, String> enStrings = {
   'تقبّل الله': 'May Allah accept',
   'تخطي ✕': 'Skip ✕',
   'أذكاري': 'My Adhkar',
+  'رفيق': 'Rafiq',
   'العادات': 'Habits',
   'المهام': 'Tasks',
   'المكتبة': 'Library',

@@ -130,6 +130,8 @@ class WirdOverlay(
             PixelFormat.OPAQUE,
         )
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        // أندرويد 11+: النافذة تغطي خلف شريط الحالة والتنقل (بدل ما يظهر التطبيق اللي تحتها في شريط أسفل الشاشة)
+        if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0)
         lp.gravity = Gravity.TOP or Gravity.START
         wm.addView(r, lp)
         root = r

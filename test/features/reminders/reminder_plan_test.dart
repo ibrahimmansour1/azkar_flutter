@@ -41,6 +41,6 @@ void main() {
   });
 
   test('empty title falls back to the app name', () {
-    expect(planReminders([Reminder(id: 1, h: 12)], now).single.title, 'أذكاري');
+    expect(planReminders([Reminder(id: 1, h: 12)], now).single.title, 'رفيق');
   });
 }

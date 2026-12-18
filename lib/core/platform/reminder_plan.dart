@@ -19,7 +19,7 @@ List<PlannedReminder> planReminders(List<Reminder> items, DateTime now) {
   final out = <PlannedReminder>[];
   for (final r in items) {
     if (!r.on) continue;
-    final title = r.title.isEmpty ? 'أذكاري' : r.title;
+    final title = r.title.isEmpty ? 'رفيق' : r.title;
     final key = reminderIdBase + (r.id % 100000) * 10;
     if (r.date.isNotEmpty) {
       final p = r.date.split('-').map(int.tryParse).toList();
