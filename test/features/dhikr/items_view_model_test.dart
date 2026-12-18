@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:azkar/core/storage/prefs_store.dart';
 import 'package:azkar/core/utils/dates.dart';
 import 'package:azkar/data/models/app_models.dart';
+import 'package:azkar/data/models/library_data.dart';
 import 'package:azkar/data/models/static_data.dart';
 import 'package:azkar/features/activity/data/activity_log.dart';
 import 'package:azkar/features/dhikr/presentation/items_view_model.dart';
@@ -10,6 +11,7 @@ import '../../helpers/fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(Library.load);
 
   late PrefsStore prefs;
   Future<(ItemsViewModel, ActivityLog)> make([Map<String, Object> v = const {}]) async {
